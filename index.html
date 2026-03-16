@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Async DP & Efficiency of Dynamic Programming | RLT Unit 4</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+    <style>
+        :root {
+            --blue:    #3b82f6;
+            --indigo:  #6366f1;
+            --teal:    #14b8a6;
+            --amber:   #f59e0b;
+            --red:     #ef4444;
+            --purple:  #8b5cf6;
+            --bg:      #0c1120;
+            --surface: #111827;
+            --card:    rgba(255,255,255,0.04);
+            --border:  rgba(255,255,255,0.08);
+            --text:    #f1f5f9;
+            --muted:   #94a3b8;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body, html {
+            width: 100%; height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 3rem 4rem;
+            opacity: 0; visibility: hidden; z-index: 10;
+        }
+        .slide.active { opacity: 1; visibility: visible; z-index: 20; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            backdrop-filter: blur(16px);
+        }
+
+        .grad-blue  { background: linear-gradient(135deg,#3b82f6,#6366f1); }
+        .grad-teal  { background: linear-gradient(135deg,#14b8a6,#3b82f6); }
+        .grad-amber { background: linear-gradient(135deg,#f59e0b,#ef4444); }
+        .grad-purple{ background: linear-gradient(135deg,#8b5cf6,#ec4899); }
+
+        .txt-blue   { background: linear-gradient(135deg,#60a5fa,#818cf8); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .txt-teal   { background: linear-gradient(135deg,#2dd4bf,#60a5fa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .txt-amber  { background: linear-gradient(135deg,#fbbf24,#f87171); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .txt-purple { background: linear-gradient(135deg,#a78bfa,#f472b6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+        .orb {
+            position: fixed; border-radius: 50%;
+            filter: blur(90px); pointer-events: none; z-index: 0;
+        }
+        .orb-1 { width:600px; height:600px; top:-200px; left:-150px; background:rgba(99,102,241,0.12); }
+        .orb-2 { width:500px; height:500px; bottom:-150px; right:-100px; background:rgba(20,184,166,0.10); }
+        .orb-3 { width:400px; height:400px; top:40%; left:40%; background:rgba(245,158,11,0.05); }
+
+        .code-block {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem; line-height: 1.7;
+            background: rgba(0,0,0,0.45);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 14px; padding: 1.2rem 1.5rem;
+            color: #a5f3fc; overflow-x: auto; white-space: pre;
+        }
+        .code-block .kw  { color:#c084fc; }
+        .code-block .fn  { color:#60a5fa; }
+        .code-block .cm  { color:#4ade80; font-style:italic; }
+        .code-block .num { color:#fbbf24; }
+        .code-block .str { color:#fb7185; }
+
+        .pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 14px; border-radius: 999px;
+            font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em;
+            border: 1px solid var(--border);
+        }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 10px 24px; border-radius: 12px; font-weight: 600;
+            font-size: 0.95rem; cursor: pointer; border: none;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary { background: linear-gradient(135deg,#3b82f6,#6366f1); color:#fff; box-shadow:0 4px 20px rgba(99,102,241,0.35); }
+        .btn-teal    { background: linear-gradient(135deg,#14b8a6,#3b82f6); color:#fff; box-shadow:0 4px 20px rgba(20,184,166,0.35); }
+        .btn-red     { background: linear-gradient(135deg,#ef4444,#f59e0b); color:#fff; box-shadow:0 4px 20px rgba(239,68,68,0.35); }
+        .btn-ghost   { background: var(--card); border:1px solid var(--border); color:var(--text); }
+
+        .sim-grid { display: grid; gap: 5px; }
+        .sim-cell {
+            width: 34px; height: 34px; border-radius: 7px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.06);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+            color: transparent; transition: background 0.25s, transform 0.25s, box-shadow 0.25s;
+        }
+        .sim-cell.sync-active  { background:#3b82f6; color:#fff; box-shadow:0 0 12px rgba(59,130,246,0.6); transform:scale(1.12); }
+        .sim-cell.async-active { background:#14b8a6; color:#fff; box-shadow:0 0 12px rgba(20,184,166,0.6); transform:scale(1.12); }
+        .sim-cell.cell-goal    { background:#8b5cf6; color:#fff; box-shadow:0 0 16px rgba(139,92,246,0.7); }
+        .sim-cell.cell-wall    { background:rgba(255,255,255,0.02); border-color:rgba(255,255,255,0.03); }
+
+        .cbar {
+            border-radius: 10px 10px 0 0;
+            width: 80px; position: relative;
+            display: flex; align-items: flex-start; justify-content: center;
+            padding-top: 8px; font-family: 'JetBrains Mono'; font-weight: 700;
+            font-size: 0.8rem; overflow: hidden; min-height: 28px;
+        }
+
+        input[type=range] { -webkit-appearance:none; width:100%; background:transparent; }
+        input[type=range]::-webkit-slider-runnable-track { height:6px; background:rgba(255,255,255,0.12); border-radius:3px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:linear-gradient(135deg,#14b8a6,#3b82f6); margin-top:-8px; cursor:pointer; box-shadow:0 0 10px rgba(20,184,166,0.5); }
+
+        #progress-dots {
+            position: fixed; bottom: 1.8rem; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 8px; z-index: 100;
+        }
+        .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: rgba(255,255,255,0.2); transition: all 0.3s;
+            cursor: pointer;
+        }
+        .dot.active { background: #60a5fa; width: 24px; border-radius: 4px; }
+
+        .nav-controls { position: fixed; bottom: 1.5rem; right: 2rem; display: flex; gap: 10px; z-index: 100; }
+        .nav-btn {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+            color: var(--muted); font-size: 1.1rem;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .nav-btn:hover { background: rgba(59,130,246,0.15); color: #60a5fa; border-color: rgba(59,130,246,0.4); }
+
+        #slide-counter {
+            position: fixed; bottom: 2rem; left: 2rem; z-index: 100;
+            font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--muted);
+        }
+
+        #topic-tag {
+            position: fixed; top: 1.5rem; right: 2rem; z-index: 100;
+            font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em;
+            color: var(--muted); text-transform: uppercase;
+            display: flex; align-items: center; gap: 6px;
+        }
+        #topic-tag span {
+            display: inline-block; width: 6px; height: 6px;
+            border-radius: 50%; background: #14b8a6;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.7)} }
+
+        @keyframes bellman-flash { 0%{background:rgba(99,102,241,0.08)} 50%{background:rgba(99,102,241,0.22)} 100%{background:rgba(99,102,241,0.08)} }
+        .bellman-flash { animation: bellman-flash 1.5s ease-in-out infinite; }
+
+        #sweep-line {
+            position: absolute; width: 2px; height: 100%; top: 0; background: linear-gradient(180deg, transparent, #3b82f6, transparent);
+            pointer-events: none; opacity: 0;
+        }
+
+        .val-cell {
+            width: 44px; height: 44px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'JetBrains Mono'; font-size: 0.72rem; font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.08); transition: all 0.4s;
+        }
+
+        .slide-scroll { overflow-y: auto; max-height: calc(100vh - 6rem); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.1) transparent; }
+
+        #particle-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <canvas id="particle-canvas"></canvas>
+
+    <div id="topic-tag"><span></span> RLT · Unit 4 · Async Dynamic Programming</div>
+    <div id="slide-counter">1 / 8</div>
+    <div id="progress-dots"></div>
+    <div class="nav-controls">
+        <button class="nav-btn" onclick="prevSlide()" title="Previous"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="nav-btn" onclick="nextSlide()" title="Next"><i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+
+    <section class="slide active" id="slide-0">
+        <div style="position:relative;z-index:2;text-align:center;max-width:900px;width:100%;">
+            <div class="A" style="margin-bottom:1.2rem;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+                <span class="pill" style="background:rgba(99,102,241,0.12);color:#818cf8;border-color:rgba(99,102,241,0.3);">
+                    <i class="fa-solid fa-graduation-cap"></i> Reinforcement Learning Techniques
+                </span>
+                <span class="pill" style="background:rgba(20,184,166,0.12);color:#2dd4bf;border-color:rgba(20,184,166,0.3);">
+                    <i class="fa-solid fa-layer-group"></i> Unit 4
+                </span>
+            </div>
+
+            <h1 class="A" style="font-size:clamp(2.6rem,6vw,5.2rem);font-weight:900;line-height:1.08;letter-spacing:-0.03em;margin-bottom:1.4rem;">
+                Asynchronous<br>
+                <span class="txt-teal">Dynamic Programming</span><br>
+                <span style="font-size:0.55em;font-weight:400;color:var(--muted);">&amp; Efficiency of Dynamic Programming</span>
+            </h1>
+
+            <p class="A" style="font-size:1.15rem;color:var(--muted);max-width:640px;margin:0 auto 2.5rem;line-height:1.7;">
+                Breaking the synchronous bottleneck, tackling the curse of dimensionality,
+                and understanding <em>why</em> DP is the computational backbone of modern RL.
+            </p>
+
+            <div class="A" style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="nextSlide()">
+                    Begin <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                <div class="card" style="padding:10px 20px;display:inline-flex;align-items:center;gap:10px;font-size:0.85rem;color:var(--muted);">
+                    <i class="fa-solid fa-keyboard" style="color:#60a5fa;"></i> Use arrow keys to navigate
+                </div>
+            </div>
+
+            <div style="position:absolute;top:-60px;right:-80px;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;opacity:0.12;pointer-events:none;" id="deco-dots"></div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-1">
+        <div style="width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start;position:relative;z-index:2;">
+            <div class="A">
+                <div class="pill" style="background:rgba(99,102,241,0.12);color:#818cf8;border-color:rgba(99,102,241,0.25);margin-bottom:1rem;">
+                    <i class="fa-solid fa-book-open"></i> DP Recap
+                </div>
+                <h2 style="font-size:2.8rem;font-weight:800;line-height:1.1;margin-bottom:1.2rem;">
+                    What is <span class="txt-blue">Dynamic<br>Programming</span>?
+                </h2>
+                <p style="color:var(--muted);font-size:0.95rem;line-height:1.75;margin-bottom:1.4rem;">
+                    Dynamic Programming solves finite MDPs by repeatedly applying Bellman backups.
+                    It computes <strong style="color:var(--text);">optimal values</strong> and then extracts
+                    an <strong style="color:#2dd4bf;">optimal policy</strong>.
+                </p>
+
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div class="card" style="padding:14px 18px;display:flex;gap:12px;align-items:flex-start;">
+                        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#3b82f6);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fa-solid fa-calculator" style="color:#fff;font-size:0.85rem;"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight:700;font-size:0.9rem;margin-bottom:4px;color:#60a5fa;">Policy Evaluation</div>
+                            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;">Compute <span style="font-family:'JetBrains Mono';color:#bfdbfe;">V<sup>&pi;</sup>(s)</span> for the current policy.</div>
+                        </div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;display:flex;gap:12px;align-items:flex-start;">
+                        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#3b82f6);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fa-solid fa-arrows-rotate" style="color:#fff;font-size:0.85rem;"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight:700;font-size:0.9rem;margin-bottom:4px;color:#2dd4bf;">Policy Improvement</div>
+                            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;">Set <span style="font-family:'JetBrains Mono';color:#99f6e4;">&pi;(s) = arg max<sub>a</sub> Q(s,a)</span> using updated values.</div>
+                        </div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;display:flex;gap:12px;align-items:flex-start;">
+                        <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="fa-solid fa-bolt" style="color:#fff;font-size:0.85rem;"></i>
+                        </div>
+                        <div>
+                            <div style="font-weight:700;font-size:0.9rem;margin-bottom:4px;color:#fbbf24;">Value Iteration</div>
+                            <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;">Use <span style="font-family:'JetBrains Mono';color:#fde68a;">V(s) &larr; max<sub>a</sub> Q(s,a)</span> to merge evaluation and improvement into one update.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="A" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="card bellman-flash" style="padding:16px 18px;">
+                    <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#a78bfa;margin-bottom:8px;">Bellman Expectation Equation</div>
+                    <div style="font-family:'JetBrains Mono';font-size:0.85rem;color:#c4b5fd;line-height:1.9;overflow:auto;white-space:nowrap;">
+                        V<sup>&pi;</sup>(s) = &Sigma;<sub>a</sub> &pi;(a|s) &Sigma;<sub>s',r</sub> p(s',r|s,a) [r + &gamma;V<sup>&pi;</sup>(s')]
+                    </div>
+                </div>
+                <div class="card bellman-flash" style="padding:16px 18px;animation-delay:0.4s;">
+                    <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#2dd4bf;margin-bottom:8px;">Bellman Optimality Equation</div>
+                    <div style="font-family:'JetBrains Mono';font-size:0.85rem;color:#6ee7b7;line-height:1.9;overflow:auto;white-space:nowrap;">
+                        V*(s) = max<sub>a</sub> &Sigma;<sub>s',r</sub> p(s',r|s,a) [r + &gamma;V*(s')]
+                    </div>
+                </div>
+                <div class="card" style="padding:16px 18px;">
+                    <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">MDP Components</div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                        <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:10px;padding:10px;">
+                            <div style="font-size:0.72rem;color:#93c5fd;">S</div>
+                            <div style="font-size:0.8rem;color:var(--text);">State space</div>
+                        </div>
+                        <div style="background:rgba(20,184,166,0.08);border:1px solid rgba(20,184,166,0.2);border-radius:10px;padding:10px;">
+                            <div style="font-size:0.72rem;color:#5eead4;">A</div>
+                            <div style="font-size:0.8rem;color:var(--text);">Action space</div>
+                        </div>
+                        <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.2);border-radius:10px;padding:10px;">
+                            <div style="font-size:0.72rem;color:#c4b5fd;">P</div>
+                            <div style="font-size:0.8rem;color:var(--text);">Transition model</div>
+                        </div>
+                        <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:10px;">
+                            <div style="font-size:0.72rem;color:#fcd34d;">&gamma;</div>
+                            <div style="font-size:0.8rem;color:var(--text);">Discount factor</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-2">
+        <div style="width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 1fr;gap:2.4rem;align-items:start;position:relative;z-index:2;">
+            <div class="A">
+                <div class="pill" style="background:rgba(59,130,246,0.12);color:#60a5fa;border-color:rgba(59,130,246,0.28);margin-bottom:1rem;">
+                    <i class="fa-solid fa-layer-group"></i> Baseline Method
+                </div>
+                <h2 style="font-size:2.45rem;font-weight:800;line-height:1.1;margin-bottom:1rem;">
+                    <span class="txt-blue">Synchronous</span><br>Dynamic Programming
+                </h2>
+                <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;margin-bottom:1.1rem;">
+                    Every iteration performs a full sweep over all states. Easy to implement, but often wasteful.
+                </p>
+                <div class="code-block" style="margin-bottom:1rem;">
+<span class="cm"># Value Iteration (Synchronous)</span>
+<span class="kw">repeat</span>:
+  <span class="kw">for</span> each state s <span class="kw">in</span> S:
+    V<sub>new</sub>(s) = max<sub>a</sub> &Sigma;<sub>s',r</sub> p(s',r|s,a)[r + &gamma;V(s')]
+  V = V<sub>new</sub>
+<span class="kw">until</span> ||V - V<sub>old</sub>|| &lt; &epsilon;
+                </div>
+                <div class="card" style="padding:12px 14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                        <span id="sync-iter-label" style="font-family:'JetBrains Mono';font-size:0.8rem;color:var(--muted);">Iteration 0</span>
+                        <span style="font-size:0.75rem;color:#93c5fd;">Full sweep update</span>
+                    </div>
+                    <div style="height:8px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;">
+                        <div id="sync-progress-bar" style="height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#14b8a6);"></div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:10px;">
+                    <button class="btn btn-primary" onclick="runSyncSweep()" style="font-size:0.85rem;">
+                        <i class="fa-solid fa-play"></i> Sweep All States
+                    </button>
+                    <button class="btn btn-ghost" onclick="resetValGrid()" style="font-size:0.85rem;">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <div class="A card" style="padding:20px 22px;position:relative;overflow:hidden;">
+                <div id="sweep-line"></div>
+                <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between;">
+                    <span><i class="fa-solid fa-table-cells-large"></i> Value Grid</span>
+                    <span style="color:#8b5cf6;">G = Goal</span>
+                </div>
+                <div id="val-grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px;justify-items:center;"></div>
+                <div style="margin-top:12px;font-size:0.78rem;color:var(--muted);line-height:1.5;">
+                    <i class="fa-regular fa-lightbulb" style="color:#fbbf24;"></i>
+                    Values propagate gradually across the entire grid because each sweep updates every state.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-3">
+        <div style="width:100%;max-width:1100px;position:relative;z-index:2;">
+            <div class="A" style="text-align:center;margin-bottom:1.4rem;">
+                <div class="pill" style="background:rgba(20,184,166,0.12);color:#2dd4bf;border-color:rgba(20,184,166,0.25);margin-bottom:0.8rem;">
+                    <i class="fa-solid fa-bolt"></i> Core Topic
+                </div>
+                <h2 style="font-size:2.7rem;font-weight:800;line-height:1.1;margin-bottom:0.7rem;">
+                    <span class="txt-teal">Asynchronous DP</span> Types
+                </h2>
+                <p style="color:var(--muted);font-size:0.92rem;max-width:780px;margin:0 auto;line-height:1.7;">
+                    Update states in any order, reusing fresh values immediately. This can massively reduce wasted computation.
+                </p>
+            </div>
+
+            <div class="A" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+                <div class="card" style="padding:20px;border-top:3px solid #3b82f6;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-18px;right:-16px;font-size:4.6rem;opacity:0.05;color:#3b82f6;"><i class="fa-solid fa-arrows-spin"></i></div>
+                    <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+                        <i class="fa-solid fa-repeat" style="color:white;font-size:0.9rem;"></i>
+                    </div>
+                    <div style="font-weight:800;font-size:1.05rem;margin-bottom:6px;color:var(--text);">In-Place DP</div>
+                    <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;margin-bottom:12px;">
+                        Reuse the same value table while sweeping. Newly computed values immediately influence nearby states.
+                    </div>
+                    <div style="font-family:'JetBrains Mono';font-size:0.78rem;background:rgba(59,130,246,0.08);border-radius:8px;padding:8px 10px;color:#93c5fd;">
+                        V(s) &larr; max<sub>a</sub> &Sigma; p[r + &gamma;V(s')]
+                    </div>
+                </div>
+
+                <div class="card" style="padding:20px;border-top:3px solid #14b8a6;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-18px;right:-16px;font-size:4.6rem;opacity:0.05;color:#14b8a6;"><i class="fa-solid fa-list-check"></i></div>
+                    <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#3b82f6);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+                        <i class="fa-solid fa-sort-amount-up" style="color:white;font-size:0.9rem;"></i>
+                    </div>
+                    <div style="font-weight:800;font-size:1.05rem;margin-bottom:6px;color:var(--text);">Prioritized Sweeping</div>
+                    <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;margin-bottom:12px;">
+                        Update states with the largest Bellman error first, then propagate to predecessors.
+                    </div>
+                    <div style="font-family:'JetBrains Mono';font-size:0.78rem;background:rgba(20,184,166,0.08);border-radius:8px;padding:8px 10px;color:#6ee7b7;">
+                        priority(s) = |V(s) - max<sub>a</sub>Q(s,a)|
+                    </div>
+                </div>
+
+                <div class="card" style="padding:20px;border-top:3px solid #8b5cf6;position:relative;overflow:hidden;">
+                    <div style="position:absolute;top:-18px;right:-16px;font-size:4.6rem;opacity:0.05;color:#8b5cf6;"><i class="fa-solid fa-person-running"></i></div>
+                    <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#8b5cf6,#ec4899);display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+                        <i class="fa-solid fa-person-running" style="color:white;font-size:0.9rem;"></i>
+                    </div>
+                    <div style="font-weight:800;font-size:1.05rem;margin-bottom:6px;color:var(--text);">Real-Time DP</div>
+                    <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;margin-bottom:12px;">
+                        Update only states encountered by the agent during experience. Highly practical for online control.
+                    </div>
+                    <div style="font-family:'JetBrains Mono';font-size:0.78rem;background:rgba(139,92,246,0.08);border-radius:8px;padding:8px 10px;color:#c4b5fd;">
+                        Update V(s<sub>t</sub>) after each transition
+                    </div>
+                </div>
+            </div>
+
+            <div class="A card" style="padding:16px 22px;display:flex;gap:14px;align-items:center;border-color:rgba(245,158,11,0.25);margin-top:12px;">
+                <i class="fa-solid fa-circle-info" style="color:#fbbf24;font-size:1.3rem;flex-shrink:0;"></i>
+                <div style="font-size:0.87rem;color:var(--muted);line-height:1.6;">
+                    <strong style="color:#fcd34d;">Key theorem (Sutton &amp; Barto):</strong>
+                    Asynchronous DP converges to the optimal value function as long as every state continues to be updated and 0 &le; &gamma; &lt; 1.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-4">
+        <div style="width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 1.1fr;gap:2.2rem;align-items:start;position:relative;z-index:2;">
+
+            <div class="A">
+                <div class="pill" style="background:rgba(20,184,166,0.12);color:#2dd4bf;border-color:rgba(20,184,166,0.25);margin-bottom:1rem;">
+                    <i class="fa-solid fa-sort-amount-up"></i> Interactive Demo
+                </div>
+                <h2 style="font-size:2.4rem;font-weight:800;line-height:1.1;margin-bottom:1rem;">
+                    Prioritized<br><span class="txt-teal">Sweeping</span>
+                </h2>
+                <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;margin-bottom:1.2rem;">
+                    Compare <strong style="color:#60a5fa;">synchronous</strong> (sweep all states uniformly from top-left)
+                    vs <strong style="color:#2dd4bf;">prioritized async</strong> (expand states with highest Bellman error first, outward from goal).
+                </p>
+
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1.2rem;">
+                    <div class="card" style="padding:12px 16px;">
+                        <div style="font-size:0.78rem;font-weight:700;color:#fbbf24;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.07em;">Algorithm Steps</div>
+                        <ol style="font-size:0.8rem;color:var(--muted);line-height:1.8;padding-left:16px;">
+                            <li>Initialize priority queue PQ with all states</li>
+                            <li>While PQ not empty:</li>
+                            <li style="padding-left:12px;">Pop s with max priority</li>
+                            <li style="padding-left:12px;">Apply Bellman backup to V(s)</li>
+                            <li style="padding-left:12px;">Update priorities of predecessors of s</li>
+                        </ol>
+                    </div>
+                    <div class="card" style="padding:12px 16px;display:flex;gap:16px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="width:14px;height:14px;border-radius:3px;background:#8b5cf6;"></div>
+                            <span style="font-size:0.8rem;color:var(--muted);">Goal state</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="width:14px;height:14px;border-radius:3px;background:#3b82f6;"></div>
+                            <span style="font-size:0.8rem;color:var(--muted);">Sync updated</span>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="width:14px;height:14px;border-radius:3px;background:#14b8a6;"></div>
+                            <span style="font-size:0.8rem;color:var(--muted);">Async updated</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;">
+                    <button class="btn btn-primary" onclick="runSyncSweepDemo()" style="flex:1;justify-content:center;font-size:0.85rem;">
+                        <i class="fa-solid fa-layer-group"></i> Sync Sweep
+                    </button>
+                    <button class="btn btn-teal" onclick="runAsyncSweepDemo()" style="flex:1;justify-content:center;font-size:0.85rem;">
+                        <i class="fa-solid fa-bolt"></i> Prioritized Async
+                    </button>
+                    <button class="btn btn-ghost" onclick="resetDemoGrid()" style="padding:10px 14px;">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </button>
+                </div>
+
+                <div style="margin-top:10px;display:flex;gap:10px;align-items:center;">
+                    <span id="demo-update-count" style="font-family:'JetBrains Mono';font-size:0.85rem;color:var(--muted);">Updates: 0</span>
+                    <span id="demo-method-label" style="font-size:0.78rem;padding:3px 10px;border-radius:6px;background:rgba(255,255,255,0.05);color:var(--muted);">idle</span>
+                </div>
+            </div>
+
+            <div class="A card" style="padding:20px 22px;">
+                <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;">
+                    <i class="fa-solid fa-table-cells"></i> 7 × 8 Grid World
+                    <span style="float:right;color:#8b5cf6;">G = Goal</span>
+                </div>
+                <div id="demo-grid" class="sim-grid" style="grid-template-columns:repeat(8,1fr);justify-items:center;"></div>
+                <div style="margin-top:14px;font-size:0.78rem;color:var(--muted);line-height:1.5;">
+                    <i class="fa-regular fa-lightbulb" style="color:#fbbf24;"></i>
+                    Notice how prioritized sweeping propagates value rapidly <em>from the goal outward</em>,
+                    while synchronous wastes updates on far-off states first.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-5">
+        <div style="width:100%;max-width:1100px;display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:center;position:relative;z-index:2;">
+
+            <div class="A">
+                <div class="pill" style="background:rgba(239,68,68,0.12);color:#f87171;border-color:rgba(239,68,68,0.25);margin-bottom:1rem;">
+                    <i class="fa-solid fa-skull"></i> Major Challenge
+                </div>
+                <h2 style="font-size:2.8rem;font-weight:800;line-height:1.1;margin-bottom:1.2rem;">
+                    The Curse of<br><span class="txt-amber">Dimensionality</span>
+                </h2>
+                <p style="color:var(--muted);font-size:0.95rem;line-height:1.75;margin-bottom:1.4rem;">
+                    Even Async DP struggles when the state space itself is astronomically large.
+                    Adding continuous-valued dimensions makes the number of states grow <strong style="color:#f87171;">exponentially</strong>.
+                </p>
+
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                    <div class="card" style="padding:14px 18px;">
+                        <div style="font-size:0.78rem;font-weight:700;color:#fbbf24;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.07em;">Example: Robot Arm</div>
+                        <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;">
+                            3 joints × 3 degrees of freedom, discretized to 100 values each → 100⁹ = 10¹⁸ states.
+                            Storing V(s) alone would require petabytes.
+                        </div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;">
+                        <div style="font-size:0.78rem;font-weight:700;color:#2dd4bf;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.07em;">Belmont's Insight</div>
+                        <div style="font-size:0.82rem;color:var(--muted);line-height:1.6;">
+                            DP already reduces exponential policy-search to polynomial computation — but dimensional blowup
+                            can still exceed memory and time budgets.
+                        </div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;border-color:rgba(139,92,246,0.25);">
+                        <div style="font-size:0.78rem;font-weight:700;color:#a78bfa;margin-bottom:5px;text-transform:uppercase;letter-spacing:0.07em;"><i class="fa-solid fa-lightbulb"></i> Solutions</div>
+                        <ul style="font-size:0.82rem;color:var(--muted);line-height:1.8;padding-left:14px;">
+                            <li><strong style="color:#c4b5fd;">Function Approximation</strong> — neural nets replace V(s) tables</li>
+                            <li><strong style="color:#c4b5fd;">Tile Coding / RBF</strong> — compact linear function approximators</li>
+                            <li><strong style="color:#c4b5fd;">Deep RL</strong> (DQN, PPO) — scale to high-dimensional inputs</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="A" style="text-align:center;">
+                <div class="card" style="padding:30px 24px;display:inline-block;width:100%;">
+                    <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;">
+                        <i class="fa-solid fa-cubes"></i> State Space Volume
+                    </div>
+
+                    <div id="dim-counter" style="font-family:'JetBrains Mono';font-size:2.8rem;font-weight:900;color:var(--text);margin-bottom:4px;line-height:1.1;">
+                        10
+                    </div>
+                    <div id="dim-label" style="font-size:0.82rem;color:var(--muted);margin-bottom:20px;">states (1 dimension)</div>
+
+                    <div id="dim-bars" style="display:flex;align-items:flex-end;justify-content:center;gap:8px;height:130px;margin-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.07);padding-bottom:4px;"></div>
+
+                    <button class="btn btn-red" onclick="explodeDimensions()" style="width:100%;justify-content:center;margin-bottom:12px;">
+                        <i class="fa-solid fa-plus"></i> Add a Dimension
+                    </button>
+                    <button class="btn btn-ghost" onclick="resetDimensions()" style="width:100%;justify-content:center;font-size:0.82rem;">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+
+                    <div id="dim-warning" style="display:none;margin-top:14px;padding:10px 14px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:10px;font-size:0.8rem;color:#fca5a5;line-height:1.5;">
+                        <i class="fa-solid fa-fire"></i> State space exceeds addressable memory!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-6">
+        <div style="width:100%;max-width:1100px;display:grid;grid-template-columns:1.1fr 1fr;gap:2.5rem;align-items:start;position:relative;z-index:2;">
+            <div class="A">
+                <div class="pill" style="background:rgba(99,102,241,0.12);color:#818cf8;border-color:rgba(99,102,241,0.25);margin-bottom:1rem;">
+                    <i class="fa-solid fa-gauge-high"></i> Efficiency Analysis
+                </div>
+                <h2 style="font-size:2.6rem;font-weight:800;line-height:1.1;margin-bottom:1rem;">
+                    Why DP is<br><span class="txt-blue">Polynomial</span>
+                </h2>
+                <p style="color:var(--muted);font-size:0.9rem;line-height:1.7;margin-bottom:1.4rem;">
+                    DP turns the exponential policy-search problem into polynomial-time computation — its fundamental advantage over direct search methods.
+                </p>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1.2rem;">
+                    <div class="card" style="padding:14px 18px;border-left:3px solid #3b82f6;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <span style="font-weight:700;font-size:0.88rem;color:#60a5fa;">Policy Evaluation</span>
+                            <span style="font-family:'JetBrains Mono';font-size:0.78rem;color:#93c5fd;background:rgba(59,130,246,0.1);padding:2px 8px;border-radius:6px;">O(|S|² · |A|) / sweep</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;">Converges in O(1/(1-γ) log(1/ε)) sweeps.</div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;border-left:3px solid #14b8a6;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <span style="font-weight:700;font-size:0.88rem;color:#2dd4bf;">Value Iteration</span>
+                            <span style="font-family:'JetBrains Mono';font-size:0.78rem;color:#6ee7b7;background:rgba(20,184,166,0.1);padding:2px 8px;border-radius:6px;">O(|S|² · |A|) / iter</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;">Converges at rate γ per iteration.</div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;border-left:3px solid #8b5cf6;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <span style="font-weight:700;font-size:0.88rem;color:#a78bfa;">Policy Iteration</span>
+                            <span style="font-family:'JetBrains Mono';font-size:0.78rem;color:#c4b5fd;background:rgba(139,92,246,0.1);padding:2px 8px;border-radius:6px;">Finite # of policies</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;">At most |A|<sup>|S|</sup> iterations; in practice O(|S|) due to fast policy improvement.</div>
+                    </div>
+                    <div class="card" style="padding:14px 18px;border-left:3px solid #f59e0b;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <span style="font-weight:700;font-size:0.88rem;color:#fbbf24;">Async / Prioritized</span>
+                            <span style="font-family:'JetBrains Mono';font-size:0.78rem;color:#fcd34d;background:rgba(245,158,11,0.1);padding:2px 8px;border-radius:6px;">Sub-linear / iter</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--muted);line-height:1.5;">Only high-priority states updated. Far fewer backups than full sweeps for ε-optimality.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="A card" style="padding:22px 24px;">
+                <div style="font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;">
+                    <span><i class="fa-solid fa-chart-bar"></i> Computational Growth</span>
+                    <span id="state-display" style="color:#60a5fa;font-family:'JetBrains Mono';">|S| = 10</span>
+                </div>
+                <div style="display:flex;align-items:flex-end;gap:14px;height:200px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:14px;padding:0 10px 4px;justify-content:center;">
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                        <div id="bar-poly" class="cbar" style="background:linear-gradient(180deg,#14b8a6,#0f766e);height:28px;color:#fff;font-size:0.68rem;">DP</div>
+                        <span style="font-size:0.7rem;color:#2dd4bf;font-weight:700;">DP</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                        <div id="bar-pi" class="cbar" style="background:linear-gradient(180deg,#8b5cf6,#6d28d9);height:28px;color:#fff;font-size:0.68rem;">PI</div>
+                        <span style="font-size:0.7rem;color:#a78bfa;font-weight:700;">Pol.Iter.</span>
+                    </div>
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                        <div id="bar-exp" class="cbar" style="background:linear-gradient(180deg,#ef4444,#b91c1c);height:28px;color:#fff;font-size:0.68rem;">EX</div>
+                        <span style="font-size:0.7rem;color:#f87171;font-weight:700;">Exhaust.</span>
+                    </div>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">Drag to increase |S|</div>
+                    <input type="range" id="complexity-slider" min="2" max="20" value="10" step="1">
+                </div>
+                <div id="complexity-note" style="font-size:0.78rem;color:var(--muted);padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:8px;line-height:1.5;"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="slide" id="slide-7">
+        <div style="width:100%;max-width:1080px;position:relative;z-index:2;">
+            <div class="A" style="text-align:center;margin-bottom:1.8rem;">
+                <div class="pill" style="background:rgba(20,184,166,0.12);color:#2dd4bf;border-color:rgba(20,184,166,0.25);margin-bottom:0.8rem;">
+                    <i class="fa-solid fa-flag-checkered"></i> Key Takeaways
+                </div>
+                <h2 style="font-size:2.6rem;font-weight:800;line-height:1.1;margin-bottom:0.6rem;">
+                    Summary &amp; <span class="txt-teal">What to Remember</span>
+                </h2>
+                <p style="color:var(--muted);font-size:0.9rem;">RLT · Unit 4 · Asynchronous DP &amp; Efficiency</p>
+            </div>
+
+            <div class="A" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.2rem;">
+                <div class="card" style="padding:16px;border-top:3px solid #3b82f6;text-align:center;">
+                    <div style="font-size:1.6rem;margin-bottom:8px;">🔁</div>
+                    <div style="font-weight:700;font-size:0.85rem;margin-bottom:5px;">Synchronous DP</div>
+                    <div style="font-size:0.76rem;color:var(--muted);line-height:1.6;">Full sweep per iteration. Wasteful for large state spaces but guarantees convergence.</div>
+                </div>
+                <div class="card" style="padding:16px;border-top:3px solid #14b8a6;text-align:center;">
+                    <div style="font-size:1.6rem;margin-bottom:8px;">⚡</div>
+                    <div style="font-weight:700;font-size:0.85rem;margin-bottom:5px;">Asynchronous DP</div>
+                    <div style="font-size:0.76rem;color:var(--muted);line-height:1.6;">In-place, prioritized sweeping &amp; real-time DP. Update any state in any order.</div>
+                </div>
+                <div class="card" style="padding:16px;border-top:3px solid #8b5cf6;text-align:center;">
+                    <div style="font-size:1.6rem;margin-bottom:8px;">📊</div>
+                    <div style="font-weight:700;font-size:0.85rem;margin-bottom:5px;">DP Efficiency</div>
+                    <div style="font-size:0.76rem;color:var(--muted);line-height:1.6;">Polynomial in |S| and |A|. Exponentially better than exhaustive search.</div>
+                </div>
+                <div class="card" style="padding:16px;border-top:3px solid #f59e0b;text-align:center;">
+                    <div style="font-size:1.6rem;margin-bottom:8px;">💀</div>
+                    <div style="font-weight:700;font-size:0.85rem;margin-bottom:5px;">Curse of Dim.</div>
+                    <div style="font-size:0.76rem;color:var(--muted);line-height:1.6;">Continuous states cause exponential blowup. Solved by function approximation.</div>
+                </div>
+            </div>
+
+            <div class="A" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.2rem;">
+                <div class="card" style="padding:16px 20px;">
+                    <div style="font-size:0.7rem;font-weight:700;color:#a78bfa;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:8px;"><i class="fa-solid fa-book"></i> Exam Definitions</div>
+                    <ul style="font-size:0.8rem;color:var(--muted);line-height:1.9;padding-left:14px;">
+                        <li><strong style="color:var(--text);">Bellman error</strong> = |V(s) - backup(s)|</li>
+                        <li><strong style="color:var(--text);">Contraction mapping</strong> — Bellman op. is γ-contractive</li>
+                        <li><strong style="color:var(--text);">Prioritized sweeping</strong> — update max Bellman error first</li>
+                        <li><strong style="color:var(--text);">In-place DP</strong> — single array; newer values used immediately</li>
+                    </ul>
+                </div>
+                <div class="card" style="padding:16px 20px;">
+                    <div style="font-size:0.7rem;font-weight:700;color:#2dd4bf;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:8px;"><i class="fa-solid fa-arrow-right-arrow-left"></i> Sync vs Async</div>
+                    <table style="width:100%;font-size:0.76rem;border-collapse:collapse;">
+                        <thead><tr style="color:var(--muted);">
+                            <th style="text-align:left;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,0.07);">Property</th>
+                            <th style="text-align:center;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,0.07);color:#60a5fa;">Sync</th>
+                            <th style="text-align:center;padding:3px 6px;border-bottom:1px solid rgba(255,255,255,0.07);color:#2dd4bf;">Async</th>
+                        </tr></thead>
+                        <tbody style="color:var(--muted);">
+                            <tr><td style="padding:4px 6px;">Coverage</td><td style="text-align:center;">All / iter</td><td style="text-align:center;">Any order</td></tr>
+                            <tr style="background:rgba(255,255,255,0.02);"><td style="padding:4px 6px;">Memory</td><td style="text-align:center;">2 arrays</td><td style="text-align:center;">1 array</td></tr>
+                            <tr><td style="padding:4px 6px;">Convergence</td><td style="text-align:center;">✓</td><td style="text-align:center;">✓ (if visited)</td></tr>
+                            <tr style="background:rgba(255,255,255,0.02);"><td style="padding:4px 6px;">Speed</td><td style="text-align:center;">Slower</td><td style="text-align:center;color:#4ade80;font-weight:600;">Much faster</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="A card" style="padding:12px 20px;border-color:rgba(20,184,166,0.25);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                <div style="font-size:0.85rem;color:var(--muted);">
+                    <i class="fa-solid fa-book-open" style="color:#2dd4bf;margin-right:6px;"></i>
+                    <strong style="color:var(--text);">Reference:</strong> Sutton &amp; Barto, <em>Reinforcement Learning: An Introduction</em> (2nd ed.), Chapter 4
+                </div>
+                <button class="btn btn-primary" onclick="goToSlide(0)" style="font-size:0.83rem;">
+                    <i class="fa-solid fa-rotate-left"></i> Back to Start
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const TOTAL = slides.length;
+    let isAnimating = false;
+
+    const dotsContainer = document.getElementById('progress-dots');
+    for (let i = 0; i < TOTAL; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === 0 ? ' active' : '');
+        d.onclick = () => goToSlide(i);
+        dotsContainer.appendChild(d);
+    }
+
+    function updateChrome() {
+        document.getElementById('slide-counter').textContent = currentSlide + 1 + ' / ' + TOTAL;
+        document.querySelectorAll('.dot').forEach(function(d, i) { d.classList.toggle('active', i === currentSlide); });
+    }
+
+    function goToSlide(index) {
+        if (isAnimating || index === currentSlide || index < 0 || index >= TOTAL) return;
+        isAnimating = true;
+        var out = slides[currentSlide];
+        var inn = slides[index];
+        var dir = index > currentSlide ? 1 : -1;
+        gsap.to(out, { opacity: 0, x: -60 * dir, duration: 0.4, ease: 'power2.in',
+            onComplete: function() { out.classList.remove('active'); gsap.set(out, { x: 0 }); }
+        });
+        inn.classList.add('active');
+        gsap.fromTo(inn, { opacity: 0, x: 80 * dir },
+            { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out', delay: 0.15,
+              onComplete: function() { isAnimating = false; animateSlideIn(inn); onSlideEnter(index); }
+            });
+        currentSlide = index;
+        updateChrome();
+    }
+
+    function animateSlideIn(slide) {
+        var els = slide.querySelectorAll('.A');
+        gsap.fromTo(els, { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.1, ease: 'power3.out' });
+    }
+
+    function nextSlide() { goToSlide(currentSlide + 1); }
+    function prevSlide() { goToSlide(currentSlide - 1); }
+
+    window.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+        if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                   { e.preventDefault(); prevSlide(); }
+    });
+
+    animateSlideIn(slides[0]);
+
+    var decoDots = document.getElementById('deco-dots');
+    if (decoDots) {
+        for (var i = 0; i < 42; i++) {
+            var d = document.createElement('div');
+            d.style.cssText = 'width:5px;height:5px;border-radius:50%;background:#60a5fa;';
+            decoDots.appendChild(d);
+        }
+    }
+
+    var valGrid = document.getElementById('val-grid');
+    var VG_ROWS = 5, VG_COLS = 6;
+    var valData = [];
+    var syncRunning = false;
+
+    function makeValGrid() {
+        if (!valGrid) return;
+        valGrid.innerHTML = '';
+        valData = [];
+        for (var i = 0; i < VG_ROWS * VG_COLS; i++) {
+            valData.push(0);
+            var cell = document.createElement('div');
+            cell.className = 'val-cell';
+            cell.id = 'vc-' + i;
+            cell.style.background = 'rgba(255,255,255,0.04)';
+            cell.style.color = 'rgba(255,255,255,0.25)';
+            cell.textContent = '0.00';
+            if (i === VG_ROWS * VG_COLS - 1) {
+                cell.style.background = 'rgba(139,92,246,0.4)';
+                cell.style.color = '#c4b5fd';
+                cell.style.borderColor = 'rgba(139,92,246,0.5)';
+                cell.textContent = 'G';
+            }
+            valGrid.appendChild(cell);
+        }
+    }
+    makeValGrid();
+
+    function runSyncSweep() {
+        if (syncRunning) return;
+        syncRunning = true;
+        var goal = VG_ROWS * VG_COLS - 1;
+        var iter = 0, maxIter = 8;
+        function doSweep() {
+            if (iter >= maxIter) { syncRunning = false; return; }
+            iter++;
+            document.getElementById('sync-iter-label').textContent = 'Iteration ' + iter;
+            document.getElementById('sync-progress-bar').style.width = (iter / maxIter * 100) + '%';
+            var gRow = Math.floor(goal / VG_COLS), gCol = goal % VG_COLS;
+            for (var i = 0; i < VG_ROWS * VG_COLS - 1; i++) {
+                var row = Math.floor(i / VG_COLS), col = i % VG_COLS;
+                var dist = Math.abs(row - gRow) + Math.abs(col - gCol);
+                valData[i] = Math.max(0, 1 - dist * 0.12 * (iter / maxIter));
+            }
+            for (var j = 0; j < VG_ROWS * VG_COLS - 1; j++) {
+                var c = document.getElementById('vc-' + j);
+                var v = valData[j];
+                c.style.background = 'rgba(59,130,246,' + (v * 0.7) + ')';
+                c.style.color = v > 0.3 ? '#bfdbfe' : 'rgba(255,255,255,0.25)';
+                c.textContent = v.toFixed(2);
+                gsap.fromTo(c, { scale: 1.12 }, { scale: 1, duration: 0.25, ease: 'elastic.out(1,0.5)' });
+            }
+            setTimeout(doSweep, 700);
+        }
+        doSweep();
+    }
+
+    function resetValGrid() {
+        syncRunning = false;
+        document.getElementById('sync-iter-label').textContent = 'Iteration 0';
+        document.getElementById('sync-progress-bar').style.width = '0%';
+        makeValGrid();
+    }
+
+    var DG_ROWS = 7, DG_COLS = 8;
+    var GOAL_IDX = DG_ROWS * DG_COLS - 1;
+    var demoRunning = false, demoUpdates = 0;
+    var demoRunToken = 0;
+
+    function buildDemoGrid() {
+        var g = document.getElementById('demo-grid');
+        if (!g) return;
+        g.innerHTML = '';
+        for (var i = 0; i < DG_ROWS * DG_COLS; i++) {
+            var c = document.createElement('div');
+            c.className = 'sim-cell' + (i === GOAL_IDX ? ' cell-goal' : '');
+            c.id = 'dc-' + i;
+            c.textContent = i === GOAL_IDX ? 'G' : '';
+            g.appendChild(c);
+        }
+        demoUpdates = 0;
+        document.getElementById('demo-update-count').textContent = 'Updates: 0';
+        document.getElementById('demo-method-label').textContent = 'idle';
+        document.getElementById('demo-method-label').style.color = 'var(--muted)';
+    }
+    buildDemoGrid();
+
+    function resetDemoGrid() {
+        demoRunToken++;
+        demoRunning = false;
+        buildDemoGrid();
+    }
+
+    function clearDemoCells() {
+        var cells = Array.from(document.querySelectorAll('#demo-grid .sim-cell:not(.cell-goal)'));
+        cells.forEach(function(cell) {
+            cell.classList.remove('sync-active', 'async-active');
+            cell.textContent = '';
+            gsap.set(cell, { scale: 1 });
+        });
+        return cells;
+    }
+
+    function animateDemoOrder(cells, mode) {
+        var token = ++demoRunToken;
+        var stepDelay = mode === 'sync' ? 0.06 : 0.05;
+        var activeClass = mode === 'sync' ? 'sync-active' : 'async-active';
+        var activeText = mode === 'sync' ? 'V' : 'v*';
+
+        demoUpdates = 0;
+        document.getElementById('demo-update-count').textContent = 'Updates: 0';
+        clearDemoCells();
+
+        cells.forEach(function(cell, idx) {
+            gsap.delayedCall(idx * stepDelay, function() {
+                if (token !== demoRunToken) return;
+                cell.classList.add(activeClass);
+                cell.textContent = activeText;
+                demoUpdates++;
+                document.getElementById('demo-update-count').textContent = 'Updates: ' + demoUpdates;
+                gsap.fromTo(cell, { scale: 1.16 }, { scale: 1, duration: 0.22, ease: 'power2.out' });
+            });
+        });
+
+        var totalMs = Math.ceil(cells.length * stepDelay * 1000 + 350);
+        setTimeout(function() {
+            if (token !== demoRunToken) return;
+            demoRunning = false;
+        }, totalMs);
+    }
+
+    function runSyncSweepDemo() {
+        if (demoRunning) return;
+        demoRunning = true;
+        document.getElementById('demo-method-label').textContent = 'synchronous';
+        document.getElementById('demo-method-label').style.color = '#60a5fa';
+        var cells = Array.from(document.querySelectorAll('#demo-grid .sim-cell:not(.cell-goal)'));
+        animateDemoOrder(cells, 'sync');
+    }
+
+    function runAsyncSweepDemo() {
+        if (demoRunning) return;
+        demoRunning = true;
+        document.getElementById('demo-method-label').textContent = 'prioritized async';
+        document.getElementById('demo-method-label').style.color = '#2dd4bf';
+        var gRow = Math.floor(GOAL_IDX / DG_COLS), gCol = GOAL_IDX % DG_COLS;
+        var cells = Array.from(document.querySelectorAll('#demo-grid .sim-cell:not(.cell-goal)'));
+        var sorted = cells.slice().sort(function(a, b) {
+            var ai = parseInt(a.id.split('-')[1]), bi = parseInt(b.id.split('-')[1]);
+            var da = Math.abs(Math.floor(ai/DG_COLS)-gRow) + Math.abs(ai%DG_COLS-gCol);
+            var db = Math.abs(Math.floor(bi/DG_COLS)-gRow) + Math.abs(bi%DG_COLS-gCol);
+            return da - db;
+        });
+        animateDemoOrder(sorted, 'async');
+    }
+
+    var dimCount = 1, dimStateCount = 10;
+
+    function buildDimBars() {
+        var container = document.getElementById('dim-bars');
+        if (!container) return;
+        container.innerHTML = '';
+        var colors = ['#3b82f6','#6366f1','#8b5cf6','#a855f7','#ec4899','#ef4444','#f59e0b','#eab308'];
+        for (var d = 1; d <= dimCount; d++) {
+            var states = Math.pow(10, d);
+            var frac = Math.min(states / Math.pow(10, dimCount), 1);
+            var h = Math.max(8, frac * 110);
+            var bar = document.createElement('div');
+            bar.style.cssText = 'width:26px;border-radius:5px 5px 0 0;background:' + colors[(d-1)%colors.length] + ';height:' + h + 'px;transition:height 0.5s;';
+            var lbl = document.createElement('div');
+            lbl.style.cssText = 'font-size:0.6rem;color:var(--muted);text-align:center;margin-top:4px;font-family:"JetBrains Mono";';
+            lbl.textContent = 'd' + d;
+            var wrap = document.createElement('div');
+            wrap.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;';
+            wrap.appendChild(bar);
+            wrap.appendChild(lbl);
+            container.appendChild(wrap);
+        }
+    }
+    buildDimBars();
+
+    function explodeDimensions() {
+        dimCount++;
+        dimStateCount = Math.pow(10, dimCount);
+        var counter = document.getElementById('dim-counter');
+        var label   = document.getElementById('dim-label');
+        var warning = document.getElementById('dim-warning');
+        var target  = { val: Math.pow(10, dimCount - 1) };
+        gsap.to(target, {
+            val: dimStateCount, duration: 1.2, ease: 'power2.out',
+            onUpdate: function() {
+                counter.textContent = Math.floor(target.val).toLocaleString();
+                counter.style.color = target.val >= 1e9 ? '#f87171' : 'var(--text)';
+            }
+        });
+        label.textContent = 'states (' + dimCount + ' dimension' + (dimCount > 1 ? 's' : '') + ')';
+        if (dimStateCount >= 1e9) {
+            warning.style.display = 'block';
+            gsap.fromTo(warning, { opacity: 0 }, { opacity: 1, duration: 0.4 });
+        }
+        buildDimBars();
+        gsap.fromTo('#dim-bars > div', { scaleY: 0, transformOrigin: 'bottom' }, { scaleY: 1, duration: 0.5, stagger: 0.07, ease: 'back.out(1.2)' });
+        for (var i = 0; i < 60; i++) spawnParticle(window.innerWidth * 0.75, window.innerHeight * 0.5);
+        gsap.to('#particle-canvas', { opacity: 0.7, duration: 0.3,
+            onComplete: function() { setTimeout(function() { gsap.to('#particle-canvas', { opacity: 0, duration: 1 }); }, 800); }
+        });
+    }
+
+    function resetDimensions() {
+        dimCount = 1; dimStateCount = 10;
+        document.getElementById('dim-counter').textContent = '10';
+        document.getElementById('dim-counter').style.color = 'var(--text)';
+        document.getElementById('dim-label').textContent = 'states (1 dimension)';
+        document.getElementById('dim-warning').style.display = 'none';
+        buildDimBars();
+    }
+
+    var cslider = document.getElementById('complexity-slider');
+    if (cslider) {
+        cslider.addEventListener('input', function() {
+            var S = parseInt(cslider.value), A = 4;
+            document.getElementById('state-display').textContent = '|S| = ' + S;
+            var dpOps   = S * S * A;
+            var piOps   = Math.min(Math.pow(A, Math.min(S, 14)), 1e14);
+            var exhaust = Math.min(Math.pow(A, S), 1e15);
+            var maxOps  = Math.max(dpOps, piOps, exhaust);
+            var maxH = 180;
+            gsap.to('#bar-poly', { height: Math.max(28, dpOps   / maxOps * maxH) + 'px', duration: 0.2 });
+            gsap.to('#bar-pi',   { height: Math.max(28, piOps   / maxOps * maxH) + 'px', duration: 0.2 });
+            gsap.to('#bar-exp',  { height: Math.max(28, exhaust / maxOps * maxH) + 'px', duration: 0.2 });
+            var note = document.getElementById('complexity-note');
+            if (exhaust > 1e10) {
+                note.innerHTML = '<span style="color:#f87171;"><i class="fa-solid fa-fire"></i> Exhaustive infeasible at |S|=' + S + '. DP remains tractable at ~' + dpOps.toLocaleString() + ' ops.</span>';
+            } else {
+                note.textContent = 'DP: ~' + dpOps.toLocaleString() + ' ops.  Exhaustive: ~' + Math.round(exhaust).toLocaleString() + ' ops.';
+            }
+        });
+        cslider.dispatchEvent(new Event('input'));
+    }
+
+    var canvas = document.getElementById('particle-canvas');
+    var ctx = canvas.getContext('2d');
+    var particles = [];
+
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnParticle(x, y) {
+        var angle = Math.random() * Math.PI * 2;
+        var speed = Math.random() * 3 + 1;
+        particles.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            size: Math.random() * 3 + 1,
+            life: 1, decay: Math.random() * 0.02 + 0.015,
+            color: 'hsl(' + (160 + Math.random() * 60) + ',90%,65%)'
+        });
+    }
+
+    function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles = particles.filter(function(p) { return p.life > 0; });
+        particles.forEach(function(p) {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= p.decay;
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.fill();
+        });
+        requestAnimationFrame(loop);
+    }
+    loop();
+
+    function onSlideEnter(index) {}
+    </script>
+</body>
+</html>
